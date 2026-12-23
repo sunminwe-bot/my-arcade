@@ -1,0 +1,42 @@
+/* 모든 페이지가 함께 쓰는 상단 메뉴 (assets/site-nav.js가 그려 줍니다) */
+.site-bar {
+  --sb-bg: rgba(251, 247, 239, 0.94);
+  --sb-line: #EADFCB;
+  --sb-text: #3D352B;
+  --sb-sub: #7A6E5F;
+  --sb-accent: #C08A4E;
+  --sb-soft: #F3E6D3;
+  position: sticky; top: 0; left: 0; right: 0; z-index: 50;
+  width: 100%; height: 56px;
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 max(16px, calc((100% - 1040px) / 2 + 24px));
+  background: var(--sb-bg);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--sb-line);
+  font: 15px/1.4 "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color: var(--sb-text);
+  box-sizing: border-box;
+  color-scheme: light;
+}
+.site-bar *, .site-bar *::before, .site-bar *::after { box-sizing: border-box; }
+.site-logo {
+  flex: none; font-weight: 800; letter-spacing: -0.01em;
+  color: var(--sb-text); text-decoration: none; white-space: nowrap;
+}
+.site-logo span { color: var(--sb-accent); }
+.site-menu { margin-left: auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.site-menu::-webkit-scrollbar { display: none; }
+.site-menu ul { list-style: none; display: flex; gap: 2px; margin: 0; padding: 0; }
+.site-menu li { flex: none; }
+.site-menu a {
+  display: block; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  font-size: 14px; color: var(--sb-sub); text-decoration: none;
+  transition: background .2s, color .2s;
+}
+.site-menu a:hover, .site-menu a:focus-visible { background: var(--sb-soft); color: var(--sb-text); outline: none; }
+.site-menu a[aria-current="page"] { background: var(--sb-accent); color: #fff; }
+@media (max-width: 640px) {
+  .site-bar { gap: 8px; }
+  .site-logo .long { display: none; }
+  .site-menu a { padding: 6px 9px; font-size: 13px; }
+}

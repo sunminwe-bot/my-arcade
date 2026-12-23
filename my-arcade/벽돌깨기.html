@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<!-- saved from url=(0065)file:///C:/Users/student/Desktop/claude_study/my-arcade/game.html -->
+<html lang="ko"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>벽돌깨기</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(ellipse at top, #1b2a4a 0%, #0b1226 60%, #060912 100%);
+    overflow: hidden;
+    color: #e8eaf2;
+    font-family: "Segoe UI", "Malgun Gothic", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    gap: 14px;
+    user-select: none;
+  }
+  #pageSnow {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+  }
+  h1, .hud, .wrap { position: relative; z-index: 1; }
+  h1 {
+    font-size: 30px;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow: 0 0 10px #ff4d6d, 0 0 22px #2ec27e;
+  }
+  .hud {
+    width: 720px;
+    max-width: 96vw;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 18px;
+  }
+  .hud span b { color: #ffd166; }
+  #lives { color: #ef476f; letter-spacing: 3px; }
+  .wrap { position: relative; }
+  canvas {
+    display: block;
+    background: #0d1630;
+    border: 3px solid #c8102e;
+    box-shadow: 0 0 0 3px #1f7a3a, 0 0 30px rgba(255, 215, 120, 0.25);
+    border-radius: 8px;
+    width: 720px;
+    max-width: 96vw;
+    cursor: none;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    background: rgba(10, 12, 20, 0.72);
+    border-radius: 8px;
+    text-align: center;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 { font-size: 34px; }
+  .overlay p { font-size: 16px; color: #b8bdd6; line-height: 1.6; }
+  button {
+    font: inherit;
+    font-size: 17px;
+    padding: 10px 26px;
+    border: none;
+    border-radius: 6px;
+    background: #06d6a0;
+    color: #0d1b16;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button:hover { background: #2ee8b6; }
+  #restartBtn { background: #3a3f5c; color: #e8eaf2; padding: 6px 16px; font-size: 15px; }
+  #restartBtn:hover { background: #4b5175; }
+</style>
+</head>
+<body>
+  <canvas id="pageSnow" width="1920" height="945"></canvas>
+  <h1>🎄 크리스마스 벽돌깨기 🎅</h1>
+  <div class="hud">
+    <span>점수: <b id="score">0</b></span>
+    <span>🏆 최고: <b id="best">270</b></span>
+    <span>🎁 주머니: <b id="gifts">0</b>개</span>
+    <span>스테이지: <b id="level">1</b></span>
+    <span>목숨: <span id="lives">♥♥♥</span></span>
+    <button id="restartBtn">다시 하기</button>
+  </div>
+  <div class="wrap">
+    <canvas id="game" width="720" height="520"></canvas>
+    <div class="overlay hidden" id="overlay">
+      <h2 id="ovTitle">🎁 메리 크리스마스! 🎁</h2>
+      <p id="ovText">산타 할아버지가 눈덩이를 던져 선물 상자를 맞혀요.<br>맞힌 선물은 산타 할아버지 주머니로 쏙 들어가요!<br><br>← → 방향키 또는 마우스로 산타 할아버지를 움직이세요.<br>스페이스바 또는 클릭으로 던지기 · P 키로 일시정지</p>
+      <button id="ovBtn">게임 시작</button>
+    </div>
+  </div>
+
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+const scoreEl = document.getElementById('score');
+const livesEl = document.getElementById('lives');
+const levelEl = document.getElementById('level');
+const giftsEl = document.getElementById('gifts');
+const bestEl = document.getElementById('best');
+
+// 최고 점수는 브라우저(localStorage)에 저장해서 다시 열어도 유지됨
+const BEST_KEY = 'xmasBreakoutBest';
+let best = 0;
+try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; } catch (e) {}
+let bestAtStart = best; // 이번 판을 시작할 때의 최고 점수 (새 기록 판단용)
+function saveBest() {
+  try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+}
+
+// 선물 상자 색 → 어울리는 리본 색
+const RIBBON = {
+  '#d62839': '#f4c542', '#2ec27e': '#d62839', '#f4c542': '#d62839',
+  '#e63950': '#ffffff', '#1f9d55': '#f4c542', '#f0f0f0': '#2ec27e'
+};
+let gifts = 0;          // 주머니에 들어간 선물 수
+let flyingGifts = [];   // 주머니로 날아가는 중인 선물
+let throwAnim = 0;      // 던지는 팔 동작 (1 → 0)
+let sackBounce = 0;     // 선물이 들어올 때 주머니가 들썩이는 정도
+const overlay = document.getElementById('overlay');
+const ovTitle = document.getElementById('ovTitle');
+const ovText = document.getElementById('ovText');
+const ovBtn = document.getElementById('ovBtn');
+const restartBtn = document.getElementById('restartBtn');
+
+const COLORS = ['#d62839', '#2ec27e', '#f4c542', '#e63950', '#1f9d55', '#f0f0f0'];
+
+/* ---------- 크리스마스 배경 ---------- */
+// 정적인 밤하늘 장면은 한 번만 그려서 재사용
+const scene = document.createElement('canvas');
+scene.width = W; scene.height = H;
+(function buildScene() {
+  const s = scene.getContext('2d');
+  const sky = s.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#0a1330');
+  sky.addColorStop(0.7, '#1a2c55');
+  sky.addColorStop(1, '#2b3f6e');
+  s.fillStyle = sky;
+  s.fillRect(0, 0, W, H);
+
+  // 별
+  for (let i = 0; i < 70; i++) {
+    s.fillStyle = `rgba(255,255,255,${0.3 + Math.random() * 0.6})`;
+    s.beginPath();
+    s.arc(Math.random() * W, Math.random() * H * 0.75, Math.random() * 1.3 + 0.3, 0, Math.PI * 2);
+    s.fill();
+  }
+
+  // 달
+  s.fillStyle = '#fff6d5';
+  s.shadowColor = '#fff6d5'; s.shadowBlur = 30;
+  s.beginPath(); s.arc(620, 300, 26, 0, Math.PI * 2); s.fill();
+  s.shadowBlur = 0;
+  s.fillStyle = '#1a2c55';
+  s.beginPath(); s.arc(632, 292, 22, 0, Math.PI * 2); s.fill();
+
+  // 트리 실루엣
+  function tree(x, base, h, color) {
+    s.fillStyle = color;
+    for (let k = 0; k < 3; k++) {
+      const tw = h * (0.55 - k * 0.12);
+      const ty = base - k * h * 0.28;
+      s.beginPath();
+      s.moveTo(x, ty - h * 0.45);
+      s.lineTo(x - tw / 2, ty);
+      s.lineTo(x + tw / 2, ty);
+      s.closePath();
+      s.fill();
+    }
+    s.fillRect(x - h * 0.04, base, h * 0.08, h * 0.08);
+  }
+  [[40, 470, 90], [95, 478, 60], [690, 468, 100], [640, 480, 55], [180, 485, 45], [560, 486, 42]]
+    .forEach(([x, b, h]) => tree(x, b, h, '#12324a'));
+
+  // 눈 언덕
+  s.fillStyle = '#e9f1ff';
+  s.beginPath();
+  s.moveTo(0, H);
+  s.lineTo(0, 485);
+  s.quadraticCurveTo(160, 462, 360, 488);
+  s.quadraticCurveTo(560, 512, W, 478);
+  s.lineTo(W, H);
+  s.closePath();
+  s.fill();
+  s.fillStyle = 'rgba(170,195,235,0.5)';
+  s.beginPath();
+  s.moveTo(0, H);
+  s.lineTo(0, 505);
+  s.quadraticCurveTo(300, 495, W, 510);
+  s.lineTo(W, H);
+  s.closePath();
+  s.fill();
+})();
+
+// 공 대신 던지는 눈덩이 (한 번만 그려서 재사용)
+const snowball = document.createElement('canvas');
+snowball.width = 34; snowball.height = 34;
+(function buildSnowball() {
+  const c = snowball.getContext('2d');
+  const cx = 17, cy = 17, R = 13;
+
+  // 울퉁불퉁한 가장자리 (작은 눈 뭉치를 둘러 붙임)
+  const shade = c.createRadialGradient(cx - 4, cy - 5, 2, cx, cy, R + 2);
+  shade.addColorStop(0, '#ffffff');
+  shade.addColorStop(0.6, '#eef4ff');
+  shade.addColorStop(1, '#b9cbe8');
+  c.fillStyle = shade;
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 6) {
+    const rr = R - 1 + (Math.sin(a * 3) + 1) * 0.8;
+    c.beginPath();
+    c.arc(cx + Math.cos(a) * rr * 0.85, cy + Math.sin(a) * rr * 0.85, 3.6, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+
+  // 눈 뭉친 자국 (살짝 푸른 그림자)
+  c.fillStyle = 'rgba(150,175,215,0.45)';
+  [[5, 4, 3], [-6, 5, 2.4], [3, -6, 2], [-4, -2, 1.6], [7, -2, 1.8]].forEach(([dx, dy, r]) => {
+    c.beginPath(); c.arc(cx + dx, cy + dy, r, 0, Math.PI * 2); c.fill();
+  });
+
+  // 반짝이는 하이라이트
+  c.fillStyle = 'rgba(255,255,255,0.95)';
+  c.beginPath(); c.ellipse(cx - 5, cy - 6, 3.5, 2.2, -0.6, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffffff';
+  [[6, -7], [-8, 3], [2, 8]].forEach(([dx, dy]) => {
+    c.beginPath(); c.arc(cx + dx, cy + dy, 0.9, 0, Math.PI * 2); c.fill();
+  });
+})();
+
+// 게임 화면 안에 내리는 눈
+const flakes = Array.from({ length: 90 }, () => ({
+  x: Math.random() * W, y: Math.random() * H,
+  r: Math.random() * 2.2 + 0.6, v: Math.random() * 0.8 + 0.3, d: Math.random() * Math.PI * 2
+}));
+function drawSnow() {
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const f of flakes) {
+    f.y += f.v;
+    f.d += 0.01;
+    f.x += Math.sin(f.d) * 0.4;
+    if (f.y > H) { f.y = -5; f.x = Math.random() * W; }
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// 위쪽에 걸린 반짝이는 전구 줄
+const LIGHT_COLORS = ['#ff4d6d', '#ffd166', '#4ade80', '#60a5fa'];
+function drawLights(t) {
+  ctx.strokeStyle = '#2b5d34';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 6) {
+    const y = 14 + Math.sin(x / 45) * 8;
+    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  for (let i = 0, x = 18; x < W; x += 36, i++) {
+    const y = 14 + Math.sin(x / 45) * 8 + 6;
+    const on = Math.floor(t / 500 + i) % 3 !== 0;
+    const c = LIGHT_COLORS[i % LIGHT_COLORS.length];
+    ctx.fillStyle = on ? c : '#3a3a4a';
+    ctx.shadowColor = c;
+    ctx.shadowBlur = on ? 12 : 0;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 4, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+}
+
+// 페이지 전체에 내리는 눈
+const pageSnow = document.getElementById('pageSnow');
+const pctx = pageSnow.getContext('2d');
+let pageFlakes = [];
+function resizePageSnow() {
+  pageSnow.width = window.innerWidth;
+  pageSnow.height = window.innerHeight;
+  pageFlakes = Array.from({ length: Math.floor(pageSnow.width / 12) }, () => ({
+    x: Math.random() * pageSnow.width, y: Math.random() * pageSnow.height,
+    r: Math.random() * 2.5 + 0.8, v: Math.random() * 1 + 0.4, d: Math.random() * Math.PI * 2
+  }));
+}
+window.addEventListener('resize', resizePageSnow);
+resizePageSnow();
+function drawPageSnow() {
+  pctx.clearRect(0, 0, pageSnow.width, pageSnow.height);
+  pctx.fillStyle = 'rgba(255,255,255,0.8)';
+  for (const f of pageFlakes) {
+    f.y += f.v;
+    f.d += 0.01;
+    f.x += Math.sin(f.d) * 0.5;
+    if (f.y > pageSnow.height) { f.y = -5; f.x = Math.random() * pageSnow.width; }
+    pctx.beginPath();
+    pctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+    pctx.fill();
+  }
+}
+const BRICK = { cols: 10, w: 62, h: 22, gap: 6, top: 60 };
+BRICK.left = (W - (BRICK.cols * BRICK.w + (BRICK.cols - 1) * BRICK.gap)) / 2;
+
+const MAX_LIVES = 3;
+let paddle, ball, bricks, score, lives, level;
+let state = 'menu'; // menu | ready | playing | paused | over | win
+const keys = { left: false, right: false };
+
+function initGame() {
+  score = 0;
+  lives = MAX_LIVES;
+  level = 1;
+  buildLevel();
+  resetBall();
+  updateHUD();
+}
+
+function buildLevel() {
+  const rows = Math.min(4 + level, 8);
+  bricks = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < BRICK.cols; c++) {
+      // 위쪽 줄은 단계가 올라갈수록 2번 맞혀야 깨짐
+      const hp = (level >= 2 && r < Math.floor(level / 2)) ? 2 : 1;
+      bricks.push({
+        x: BRICK.left + c * (BRICK.w + BRICK.gap),
+        y: BRICK.top + r * (BRICK.h + BRICK.gap),
+        w: BRICK.w, h: BRICK.h,
+        color: COLORS[r % COLORS.length],
+        hp, alive: true,
+        points: (rows - r) * 10
+      });
+    }
+  }
+}
+
+function resetBall() {
+  paddle = paddle || {};
+  paddle.w = 124; paddle.h = 14;
+  paddle.x = paddle.x ?? (W - paddle.w) / 2;
+  paddle.y = H - 62;
+  paddle.speed = 9;
+  const speed = 5 + (level - 1) * 0.6;
+  ball = { r: 13, x: 0, y: 0, vx: 0, vy: 0, speed, stuck: true, spin: 0 };
+  stickBall();
+}
+
+function stickBall() {
+  // 산타 할아버지가 들어 올린 손 위에 눈덩이가 놓여 있음
+  ball.x = paddle.x + 36;
+  ball.y = paddle.y - 20 - ball.r;
+}
+
+function launchBall() {
+  if (!ball.stuck) return;
+  const angle = (-Math.PI / 2) + (Math.random() * 0.6 - 0.3);
+  ball.vx = Math.cos(angle) * ball.speed;
+  ball.vy = Math.sin(angle) * ball.speed;
+  ball.stuck = false;
+  throwAnim = 1;
+}
+
+// 깨진 선물 상자를 산타 주머니 쪽으로 날려 보냄
+function sendGift(b) {
+  flyingGifts.push({ sx: b.x + b.w / 2, sy: b.y + b.h / 2, color: b.color, t: 0, spin: (Math.random() - 0.5) * 6 });
+}
+
+function sackMouth() {
+  return { x: paddle.x + 84, y: paddle.y + 2 };
+}
+
+function updateEffects() {
+  throwAnim = Math.max(0, throwAnim - 0.06);
+  sackBounce = Math.max(0, sackBounce - 0.08);
+  for (const g of flyingGifts) {
+    g.t += 1 / 45;
+    if (g.t >= 1) {
+      gifts++;
+      sackBounce = 1;
+      updateHUD();
+    }
+  }
+  flyingGifts = flyingGifts.filter(g => g.t < 1);
+}
+
+function updateHUD() {
+  scoreEl.textContent = score;
+  giftsEl.textContent = gifts;
+  if (score > best) {
+    best = score;
+    saveBest();
+  }
+  bestEl.textContent = best;
+  levelEl.textContent = level;
+  livesEl.textContent = '♥'.repeat(lives) + '♡'.repeat(Math.max(0, MAX_LIVES - lives));
+}
+
+function showOverlay(title, text, btnText) {
+  ovTitle.textContent = title;
+  ovText.innerHTML = text;
+  ovBtn.textContent = btnText;
+  overlay.classList.remove('hidden');
+}
+function hideOverlay() { overlay.classList.add('hidden'); }
+
+function startGame() {
+  bestAtStart = best;
+  gifts = 0;
+  flyingGifts = [];
+  initGame();
+  state = 'ready';
+  hideOverlay();
+}
+
+/* ---------- 입력 ---------- */
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') { keys.left = true; e.preventDefault(); }
+  if (e.key === 'ArrowRight') { keys.right = true; e.preventDefault(); }
+  if (e.key === ' ') {
+    e.preventDefault();
+    if (state === 'ready') { launchBall(); state = 'playing'; }
+    else if (state === 'menu' || state === 'over' || state === 'win') startGame();
+  }
+  if (e.key === 'p' || e.key === 'P') togglePause();
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft') keys.left = false;
+  if (e.key === 'ArrowRight') keys.right = false;
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (state === 'paused') return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left) * (W / rect.width);
+  paddle.x = clamp(mx - paddle.w / 2, 0, W - paddle.w);
+});
+canvas.addEventListener('click', () => {
+  if (state === 'ready') { launchBall(); state = 'playing'; }
+});
+
+ovBtn.addEventListener('click', () => {
+  if (state === 'paused') togglePause();
+  else if (state === 'cleared') nextLevel();
+  else startGame();
+});
+restartBtn.addEventListener('click', () => { startGame(); restartBtn.blur(); });
+
+function togglePause() {
+  if (state === 'playing' || state === 'ready') {
+    state = 'paused';
+    showOverlay('일시정지', 'P 키 또는 버튼을 눌러 계속하세요.', '계속하기');
+  } else if (state === 'paused') {
+    state = ball.stuck ? 'ready' : 'playing';
+    hideOverlay();
+  }
+}
+
+function nextLevel() {
+  // 아직 날아가던 선물은 바로 주머니에 넣어 줌
+  gifts += flyingGifts.length;
+  flyingGifts = [];
+  level++;
+  buildLevel();
+  resetBall();
+  updateHUD();
+  state = 'ready';
+  hideOverlay();
+}
+
+/* ---------- 게임 로직 ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function update() {
+  if (state !== 'playing' && state !== 'ready') return;
+
+  if (keys.left) paddle.x -= paddle.speed;
+  if (keys.right) paddle.x += paddle.speed;
+  paddle.x = clamp(paddle.x, 0, W - paddle.w);
+
+  if (ball.stuck) { stickBall(); return; }
+
+  // 빠른 공이 벽돌을 뚫고 지나가지 않도록 여러 단계로 나눠 이동
+  const steps = Math.ceil(ball.speed / 4);
+  for (let i = 0; i < steps; i++) {
+    ball.x += ball.vx / steps;
+    ball.y += ball.vy / steps;
+    if (collide()) break;
+  }
+}
+
+function collide() {
+  // 벽
+  if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); }
+  if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); }
+  if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); }
+
+  // 바닥 → 목숨 감소
+  if (ball.y - ball.r > H) {
+    lives--;
+    updateHUD();
+    if (lives <= 0) {
+      state = 'over';
+      const isRecord = score > bestAtStart;
+      showOverlay('게임 오버', `${isRecord ? '🎉 새 최고 기록! 🎉<br>' : ''}최종 점수: <b>${score}</b>점 (스테이지 ${level})<br>최고 점수: <b>${best}</b>점<br>모은 선물: <b>${gifts + flyingGifts.length}</b>개`, '다시 하기');
+    } else {
+      resetBall();
+      state = 'ready';
+    }
+    return true;
+  }
+
+  // 패들
+  if (ball.vy > 0 &&
+      ball.y + ball.r >= paddle.y && ball.y + ball.r <= paddle.y + paddle.h + ball.vy &&
+      ball.x >= paddle.x - ball.r && ball.x <= paddle.x + paddle.w + ball.r) {
+    // 맞은 위치에 따라 반사 각도 결정 (-60° ~ 60°)
+    const hit = clamp((ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2), -1, 1);
+    const angle = hit * (Math.PI / 3);
+    ball.vx = Math.sin(angle) * ball.speed;
+    ball.vy = -Math.cos(angle) * ball.speed;
+    ball.y = paddle.y - ball.r;
+    return true;
+  }
+
+  // 벽돌
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    const nx = clamp(ball.x, b.x, b.x + b.w);
+    const ny = clamp(ball.y, b.y, b.y + b.h);
+    const dx = ball.x - nx, dy = ball.y - ny;
+    if (dx * dx + dy * dy <= ball.r * ball.r) {
+      // 겹친 정도가 작은 축으로 반사
+      const overlapX = Math.min(ball.x + ball.r - b.x, b.x + b.w - (ball.x - ball.r));
+      const overlapY = Math.min(ball.y + ball.r - b.y, b.y + b.h - (ball.y - ball.r));
+      if (overlapX < overlapY) ball.vx = -ball.vx; else ball.vy = -ball.vy;
+
+      b.hp--;
+      if (b.hp <= 0) {
+        b.alive = false;
+        score += b.points;
+        sendGift(b);
+        // 벽돌을 깰 때마다 공이 아주 조금씩 빨라짐
+        const s = Math.min(ball.speed + 0.04, 12);
+        ball.vx *= s / ball.speed; ball.vy *= s / ball.speed;
+        ball.speed = s;
+      } else {
+        score += 5;
+      }
+      updateHUD();
+
+      if (bricks.every(br => !br.alive)) {
+        state = 'cleared';
+        showOverlay('🎅 선물을 다 모았어요!', `현재 점수: <b>${score}</b>점<br>주머니 속 선물: <b>${gifts + flyingGifts.length}</b>개`, '다음 스테이지');
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+/* ---------- 그리기 ---------- */
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// 리본과 나비매듭이 달린 선물 상자
+function drawGift(x, y, w, h, color, sturdy) {
+  const rib = RIBBON[color] || '#f4c542';
+  ctx.fillStyle = color;
+  roundRect(x, y, w, h, 3);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(x + 2, y + 2, w - 4, 4);
+  ctx.fillStyle = rib;
+  ctx.fillRect(x + w / 2 - 3, y, 6, h);
+  ctx.fillRect(x, y + h / 2 - 2.5, w, 5);
+  // 나비매듭
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2 - 6, y - 1, 6, 3.5, -0.4, 0, Math.PI * 2);
+  ctx.ellipse(x + w / 2 + 6, y - 1, 6, 3.5, 0.4, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x + w / 2, y, 2.6, 0, Math.PI * 2);
+  ctx.fill();
+  if (sturdy) {
+    // 두 번 맞혀야 하는 선물: 금색 반짝이 테두리
+    ctx.strokeStyle = '#ffd700';
+    ctx.lineWidth = 2;
+    roundRect(x, y, w, h, 3);
+    ctx.stroke();
+  }
+}
+
+function drawSanta() {
+  const px = paddle.x, py = paddle.y;
+
+  // 선물 주머니 (공이 튕기는 윗면)
+  const bulge = sackBounce * 3;
+  const sx = px + 42, sw = paddle.w - 42;
+  ctx.fillStyle = '#8b5a2b';
+  ctx.beginPath();
+  ctx.moveTo(sx + 6, py);
+  ctx.lineTo(sx + sw - 6, py);
+  ctx.quadraticCurveTo(sx + sw + 6 + bulge, py + 14, sx + sw - 4, py + 30);
+  ctx.lineTo(sx + 4, py + 30);
+  ctx.quadraticCurveTo(sx - 6 - bulge, py + 14, sx + 6, py);
+  ctx.closePath();
+  ctx.fill();
+  // 주머니 입구
+  ctx.fillStyle = '#5c3a1a';
+  ctx.beginPath();
+  ctx.ellipse(sx + sw / 2, py + 1, sw / 2 - 6, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // 주머니 밖으로 삐죽 나온 선물들 (모을수록 늘어남)
+  const peek = Math.min(gifts, 3);
+  for (let i = 0; i < peek; i++) {
+    const gx = sx + sw / 2 - 18 + i * 14;
+    const c = COLORS[(i * 2) % COLORS.length];
+    ctx.save();
+    ctx.translate(gx, py - 3 - bulge);
+    ctx.rotate((i - 1) * 0.25);
+    ctx.scale(0.28, 0.4);
+    drawGift(-BRICK.w / 2, -BRICK.h / 2, BRICK.w, BRICK.h, c, false);
+    ctx.restore();
+  }
+  // 주머니 패치와 끈
+  ctx.strokeStyle = '#d9b382';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(sx + 8, py + 7);
+  ctx.quadraticCurveTo(sx + sw / 2, py + 11, sx + sw - 8, py + 7);
+  ctx.stroke();
+  ctx.fillStyle = '#a8743f';
+  roundRect(sx + sw / 2 + 8, py + 14, 14, 10, 2);
+  ctx.fill();
+
+  // 산타 할아버지 몸
+  ctx.fillStyle = '#d62839';
+  roundRect(px + 6, py - 2, 30, 32, 8);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(px + 6, py + 24, 30, 6);
+  ctx.fillRect(px + 19, py - 2, 4, 26);
+  ctx.fillStyle = '#222';
+  ctx.fillRect(px + 6, py + 12, 30, 5);
+  ctx.fillStyle = '#f4c542';
+  ctx.fillRect(px + 17, py + 11, 8, 7);
+  ctx.fillStyle = '#222';
+  ctx.fillRect(px + 19, py + 13, 4, 3);
+
+  // 던지는 팔: 공을 들고 있으면 위로, 던지면 앞으로 휘두른 뒤 주머니 위에 내려놓음
+  const shoulder = { x: px + 32, y: py + 2 };
+  let hand;
+  if (ball.stuck) hand = { x: px + 36, y: py - 18 };
+  else if (throwAnim > 0) {
+    const a = -Math.PI / 2 + (1 - throwAnim) * 1.6;
+    hand = { x: shoulder.x + Math.cos(a) * 20, y: shoulder.y + Math.sin(a) * 20 };
+  } else hand = { x: px + 46, y: py + 8 };
+  ctx.strokeStyle = '#d62839';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(shoulder.x, shoulder.y);
+  ctx.lineTo(hand.x, hand.y);
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(hand.x, hand.y, 4.5, 0, Math.PI * 2); ctx.fill();
+
+  // 얼굴
+  const hx = px + 21, hy = py - 12;
+  ctx.fillStyle = '#f6cfa8';
+  ctx.beginPath(); ctx.arc(hx, hy, 9, 0, Math.PI * 2); ctx.fill();
+  // 수염
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(hx - 10, hy);
+  ctx.quadraticCurveTo(hx - 9, hy + 16, hx, hy + 17);
+  ctx.quadraticCurveTo(hx + 9, hy + 16, hx + 10, hy);
+  ctx.quadraticCurveTo(hx, hy + 5, hx - 10, hy);
+  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx - 3.5, hy + 3, 4, 2.2, 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx + 3.5, hy + 3, 4, 2.2, -0.3, 0, Math.PI * 2); ctx.fill();
+  // 눈, 볼, 코
+  ctx.fillStyle = '#2a1a12';
+  ctx.beginPath(); ctx.arc(hx - 3.5, hy - 2, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + 3.5, hy - 2, 1.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,110,120,0.6)';
+  ctx.beginPath(); ctx.arc(hx - 6, hy + 1, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx + 6, hy + 1, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e88a7a';
+  ctx.beginPath(); ctx.arc(hx, hy + 1, 2, 0, Math.PI * 2); ctx.fill();
+  // 모자
+  ctx.fillStyle = '#d62839';
+  ctx.beginPath();
+  ctx.moveTo(hx - 9, hy - 6);
+  ctx.quadraticCurveTo(hx - 2, hy - 24, hx - 16, hy - 18);
+  ctx.lineTo(hx - 14, hy - 16);
+  ctx.quadraticCurveTo(hx + 2, hy - 20, hx + 9, hy - 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(hx - 16, hy - 17, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(hx, hy - 7, 10.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+}
+
+function draw(t = 0) {
+  ctx.drawImage(scene, 0, 0);
+  drawSnow();
+  drawLights(t);
+
+  // 선물 상자 (벽돌)
+  for (const b of bricks) {
+    if (!b.alive) continue;
+    drawGift(b.x, b.y, b.w, b.h, b.color, b.hp >= 2);
+  }
+
+  // 산타 할아버지 + 선물 주머니 (패들)
+  drawSanta();
+
+  // 주머니로 날아가는 선물
+  for (const g of flyingGifts) {
+    const m = sackMouth();
+    const t = g.t;
+    // 위로 살짝 떠올랐다가 주머니로 떨어지는 곡선
+    const cx = (g.sx + m.x) / 2, cy = Math.min(g.sy, m.y) - 80;
+    const x = (1 - t) * (1 - t) * g.sx + 2 * (1 - t) * t * cx + t * t * m.x;
+    const y = (1 - t) * (1 - t) * g.sy + 2 * (1 - t) * t * cy + t * t * m.y;
+    const s = 1 - t * 0.65;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(g.spin * t);
+    ctx.scale(s, s);
+    drawGift(-BRICK.w / 2, -BRICK.h / 2, BRICK.w, BRICK.h, g.color, false);
+    ctx.restore();
+  }
+
+  // 눈덩이 (날아가는 방향으로 데굴데굴 굴러감)
+  if (!ball.stuck) ball.spin += ball.vx * 0.03;
+  ctx.save();
+  ctx.translate(ball.x, ball.y);
+  ctx.rotate(ball.spin);
+  ctx.shadowColor = 'rgba(200,225,255,0.8)';
+  ctx.shadowBlur = 10;
+  ctx.drawImage(snowball, -snowball.width / 2, -snowball.height / 2);
+  ctx.restore();
+
+  if (state === 'ready') {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '18px "Malgun Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('스페이스바 또는 클릭으로 발사!', W / 2, H / 2 + 60);
+  }
+}
+
+function loop(t) {
+  update();
+  if (state !== 'paused') updateEffects();
+  draw(t);
+  drawPageSnow();
+  requestAnimationFrame(loop);
+}
+
+initGame();
+loop();
+</script>
+
+
+</body></html>

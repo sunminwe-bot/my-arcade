@@ -1,0 +1,146 @@
+:root {
+  --bg: #FBF7EF;
+  --card: #FFFDF8;
+  --line: #EADFCB;
+  --text: #3D352B;
+  --sub: #7A6E5F;
+  --accent: #C08A4E;
+  --accent-soft: #F3E6D3;
+  --danger: #B5523B;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+body {
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  word-break: keep-all;
+}
+a { color: inherit; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+
+/* ── 소개 ── */
+.hero { display: flex; align-items: center; gap: 32px; padding: 72px 0 56px; }
+.avatar {
+  flex: none; width: 112px; height: 112px; border-radius: 50%;
+  background: var(--accent-soft); border: 2px solid var(--line);
+  display: grid; place-items: center; font-size: 48px;
+}
+.hello { font-size: 15px; color: var(--sub); margin-bottom: 6px; }
+.hero h1 { font-size: clamp(28px, 4.6vw, 42px); font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; }
+.hero h1 em { font-style: normal; color: var(--accent); }
+.hero p.desc { color: var(--sub); margin-top: 12px; max-width: 620px; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; list-style: none; }
+.tags li { font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); }
+
+section { scroll-margin-top: 76px; }
+h2 { font-size: 14px; font-weight: 700; color: var(--accent); letter-spacing: 0.08em; margin-bottom: 6px; }
+.section-lead { color: var(--sub); margin-bottom: 24px; }
+
+/* ── 작품 카드 ── */
+#works { padding: 24px 0 72px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.card {
+  display: flex; flex-direction: column;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+  overflow: hidden; text-decoration: none;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  /* 처음 나타날 때: 아래에서 살짝 올라오며 서서히 보임 (카드마다 0.12초씩 차례로) */
+  animation: card-in .6s cubic-bezier(.22, .61, .36, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 120ms + 100ms);
+}
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } }
+.card:hover, .card:focus-visible {
+  transform: translateY(-8px);
+  box-shadow: 0 14px 30px rgba(120, 90, 50, 0.14);
+  border-color: var(--accent);
+  outline: none;
+}
+.thumb { position: relative; height: 170px; overflow: hidden; }
+.thumb .emoji { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)); }
+.thumb .kind {
+  position: absolute; left: 12px; top: 12px;
+  font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+  background: rgba(255,255,255,.88); color: var(--text); z-index: 1;
+}
+/* 썸네일: 작품 분위기를 CSS로 */
+.t-game { background: radial-gradient(ellipse at top, #1b2a4a 0%, #0b1226 70%); }
+.t-game::before { /* 별 */
+  content: ""; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 70% 20%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 85% 55%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 40% 60%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 10% 75%, #fff 50%, transparent 51%);
+}
+.t-game::after { /* 선물 상자 줄 */
+  content: ""; position: absolute; left: 10%; right: 10%; top: 22px; height: 16px;
+  background: repeating-linear-gradient(90deg, #C0392B 0 30px, transparent 30px 36px, #2E8B57 36px 66px, transparent 66px 72px, #D4A537 72px 102px, transparent 102px 108px);
+  border-radius: 3px; opacity: .9;
+}
+.t-home { background: linear-gradient(160deg, #F1E7D6 0%, #E2D2B6 100%); }
+.t-home::before { /* 한지 창살 */
+  content: ""; position: absolute; inset: 18px 22px;
+  border: 4px solid #8A6A45; border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 34px, #8A6A45 34px 37px),
+    repeating-linear-gradient(0deg, transparent 0 30px, #8A6A45 30px 33px),
+    #FAF4E6;
+  opacity: .55;
+}
+.card-body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+.card h3 { font-size: 19px; margin-bottom: 6px; }
+.card p { font-size: 15px; color: var(--sub); flex: 1; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 16px; list-style: none; }
+.meta li { font-size: 12px; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); }
+.open { font-size: 14px; font-weight: 700; color: var(--accent); }
+.file { font-size: 12px; color: var(--sub); font-family: Consolas, monospace; margin-left: 6px; font-weight: 400; }
+
+/* ── 방명록 ── */
+#guestbook { padding: 24px 0 72px; }
+.gb {
+  display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 24px; align-items: start;
+}
+@media (max-width: 760px) { .gb { grid-template-columns: 1fr; } .hero { flex-direction: column; text-align: center; } .tags { justify-content: center; } .hero p.desc { margin-inline: auto; } }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+form label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+form input, form textarea, form select {
+  width: 100%; font: inherit; color: var(--text);
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; margin-bottom: 14px;
+}
+form textarea { min-height: 110px; resize: vertical; }
+form input:focus, form textarea:focus, form select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.count { font-size: 12px; color: var(--sub); text-align: right; margin: -10px 0 12px; }
+button {
+  font: inherit; cursor: pointer; border: none; border-radius: 999px;
+  padding: 10px 20px; background: var(--accent); color: #fff; font-weight: 700;
+  transition: filter .2s;
+}
+button:hover { filter: brightness(1.08); }
+.hint { font-size: 12px; color: var(--sub); margin-top: 12px; }
+
+.gb-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.gb-head strong { font-size: 16px; }
+.gb-head span { font-size: 13px; color: var(--sub); }
+#entries { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.entry { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.entry-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.entry-name { font-weight: 700; }
+.entry-work { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); }
+.entry-date { font-size: 12px; color: var(--sub); margin-left: auto; }
+.entry-msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+.entry-del {
+  background: none; color: var(--sub); padding: 2px 6px; font-size: 12px; font-weight: 400;
+}
+.entry-del:hover { color: var(--danger); filter: none; }
+.empty { color: var(--sub); text-align: center; padding: 32px 0; border: 1px dashed var(--line); border-radius: 14px; }
+
+footer { border-top: 1px solid var(--line); text-align: center; font-size: 13px; color: var(--sub); padding: 28px 0 36px; }

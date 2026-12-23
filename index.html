@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 작품 포트폴리오 | Claude Code로 만든 것들</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 공통 메뉴 (assets/site-nav.js) -->
+  <script src="assets/site-nav.js" data-root="" data-page="home"></script>
+
+  <main class="wrap" id="top">
+
+    <!-- 소개 -->
+    <section class="hero" id="about">
+      <div class="avatar" aria-hidden="true">🐵</div>
+      <div>
+        <p class="hello">안녕하세요! Claude Code와 함께 배우는 중입니다</p>
+        <h1>코딩은 몰라도, <em>말로 설명해서</em> 게임과 3D 공간을 만들어요.</h1>
+        <p class="desc">
+          처음엔 "안녕하세요"를 띄우는 한 페이지로 시작했어요. 지금은 크리스마스 벽돌깨기 게임,
+          한지 창호로 꾸민 3D 우리 집까지 만들었습니다.
+          아래 카드를 눌러 직접 플레이해 보세요.
+        </p>
+        <ul class="tags">
+          <li>🤖 Claude Code</li>
+          <li>🎮 브라우저 게임</li>
+          <li>🏠 three.js 3D</li>
+          <li>📝 기획 → 구현 → 기록</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 작품 카드 -->
+    <section id="works" aria-labelledby="works-title">
+      <h2 id="works-title">나의 작품</h2>
+      <p class="section-lead">파일을 더블클릭하면 설치 없이 바로 열리는 작품들이에요.</p>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <!-- 방명록 -->
+    <section id="guestbook" aria-labelledby="gb-title">
+      <h2 id="gb-title">방명록</h2>
+      <p class="section-lead">작품을 구경했다면 닉네임과 소감을 남겨 주세요. 😊</p>
+
+      <div class="gb">
+        <form class="panel" id="gb-form" novalidate>
+          <label for="gb-name">닉네임</label>
+          <input id="gb-name" name="name" maxlength="20" placeholder="예: 산타팬" required autocomplete="nickname">
+
+          <label for="gb-work">어떤 작품이 좋았나요?</label>
+          <select id="gb-work" name="work">
+            <option value="">전체 / 선택 안 함</option>
+          </select>
+
+          <label for="gb-msg">소감</label>
+          <textarea id="gb-msg" name="msg" maxlength="300" placeholder="재밌었던 점, 바라는 점을 자유롭게 적어 주세요." required></textarea>
+          <p class="count"><span id="gb-count">0</span> / 300</p>
+
+          <button type="submit">남기기</button>
+          <p class="hint">방명록은 이 브라우저(localStorage)에 저장돼요. 다른 컴퓨터에서는 보이지 않습니다.</p>
+        </form>
+
+        <div>
+          <div class="gb-head">
+            <strong>남겨진 이야기</strong>
+            <span id="gb-total">0개</span>
+          </div>
+          <ul id="entries" aria-live="polite"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>© 2026 나의 작품 노트 · 오늘도 한 걸음씩 만드는 중</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

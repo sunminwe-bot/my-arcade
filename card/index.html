@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연말 인사 카드</title>
+<meta name="claude:search" content="크리스마스와 연말 인사 카드를 고르고 받는 사람마다 문구를 적어 보내는 카드 브라우저입니다. 눈 오는 마을, 트리, 리스, 새해 해돋이, 촛불, 눈사람 그림 카드 가운데 하나를 고르고, 관계별 추천 문구와 글씨체를 골라 카드 이미지로 저장하거나 문구를 복사합니다. 받는 사람 목록에서 보낸 사람을 표시하며 진행 상황을 볼 수 있습니다. 연하장, 크리스마스 카드, 새해 인사 카드 만들기.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Pen+Script&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d1915);--panel:light-dark(#ffffff,#15241f);--soft:light-dark(#f6ecea,#1f322a);--ink:light-dark(#1d1a1a,#eef1ec);--mute:light-dark(#5f5a57,#a9b5ae);--line:light-dark(#e6e1da,#2b3e35);--red:light-dark(#b3121f,#ff6b72);--onred:light-dark(#ffffff,#1a0507);--band:light-dark(#b3121f,#6f0c16);--gold:#f4c542}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.4vw,44px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--band) radial-gradient(circle at 20% 30%,#fff3 0 2px,transparent 3px) 0 0/46px 46px,var(--band);background-color:var(--band);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Gowun Batang",serif;margin:0 0 10px}
+header p{margin:0;max-width:56ch;opacity:.92}
+.prog{min-width:220px;flex:0 1 300px}
+.prog b{font:700 34px/1 "Gowun Batang",serif}
+.prog span{margin-left:8px}
+.bar{height:10px;border-radius:9px;background:#ffffff33;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:9px;transition:width .3s}
+h2{font:700 19px/1.2 "Gowun Batang",serif;margin:0 0 12px}
+.app{display:grid;gap:28px;grid-template-columns:minmax(0,250px) minmax(0,1fr) minmax(0,360px);align-items:start}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:8px 14px}
+button:hover{border-color:var(--red)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,select,textarea{font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:9px 12px}
+textarea{resize:vertical;line-height:1.6}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:12px}
+label input,label select{margin-top:4px;color:var(--ink)}
+.seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.seg button{flex:1;padding:6px 10px;font-size:14px}
+.seg button[aria-pressed=true],.thumbs button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);color:var(--red)}
+#list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+#list button{width:100%;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border-color:transparent;background:transparent}
+#list button[aria-current=true]{background:var(--soft);border-color:var(--line)}
+#list .sw{width:14px;height:14px;border-radius:50%}
+#list small{display:block;color:var(--mute);font-size:13px}
+#list strong{font-weight:400;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:13px;padding:2px 8px;border-radius:9px;background:var(--red);color:var(--onred)}
+.tag.no{background:none;color:var(--mute);border:1px solid var(--line)}
+#addf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,96px);gap:6px}
+#addf button{grid-column:1/-1;background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.stage{display:grid;gap:12px;justify-items:center}
+.cv{position:relative;width:min(100%,calc((100vh - 120px)*.75));min-width:260px}
+canvas{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 18px 50px #0003}
+#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;border:2px dashed var(--line);border-radius:18px;background:var(--panel);color:var(--mute)}
+#empty[hidden]{display:none}
+.nav{display:flex;align-items:center;gap:14px}
+.nav button{width:48px;font-size:22px;line-height:1;border-radius:50%}
+#pos{min-width:64px;text-align:center;color:var(--mute)}
+.ed{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.ed fieldset{border:0;margin:0;padding:0;min-width:0}
+.ed fieldset[disabled]{opacity:.5}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.thumbs button{padding:4px;display:grid;gap:4px;font-size:13px;border-radius:12px}
+.thumbs svg{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:8px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips button{min-height:36px;padding:4px 10px;font-size:13px;border-radius:999px;text-align:left;max-width:100%}
+.chips button[aria-pressed=true]{background:var(--soft);border-color:var(--red)}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}
+.acts .pri{grid-column:1/-1;background:var(--red);color:var(--onred);border-color:var(--red);font-weight:700}
+.acts .ghost{border-style:dashed;color:var(--mute)}
+#sent[aria-pressed=true]{background:var(--soft);border-color:var(--red)}
+#warn{color:var(--red);font-size:13px;margin:-4px 0 10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px);box-shadow:0 10px 30px #0004;z-index:5}
+#toast[hidden]{display:none}
+#toast button{min-height:36px;background:none;color:inherit;border-color:currentColor}
+@media(max-width:1100px){.app{grid-template-columns:minmax(0,1fr) minmax(0,340px)}#side{grid-column:1/-1}#list{display:flex;flex-wrap:wrap}#list li{flex:0 1 200px}#addf{max-width:520px;grid-template-columns:minmax(0,1fr) minmax(0,110px) auto}#addf button{grid-column:auto}}
+@media(max-width:720px){.app{grid-template-columns:minmax(0,1fr)}.cv{width:100%}#addf{grid-template-columns:minmax(0,1fr) minmax(0,100px)}#addf button{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <div>
+      <h1>연말 인사 카드</h1>
+      <p>카드 그림을 고르고 받는 사람마다 한마디를 적은 뒤, 이미지로 저장하거나 문구를 복사해서 보내세요.</p>
+    </div>
+    <div class="prog" aria-live="polite"><b id="pn">0 / 0</b><span>명에게 보냄</span><div class="bar"><i id="pb" style="width:0"></i></div></div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="wrap app">
+    <aside id="side">
+      <h2>받는 사람</h2>
+      <div class="seg" id="flt" role="group" aria-label="목록 보기">
+        <button type="button" data-f="all">전체</button>
+        <button type="button" data-f="todo">보낼 사람</button>
+        <button type="button" data-f="done">보냄</button>
+      </div>
+      <ul id="list"></ul>
+      <form id="addf">
+        <input id="nn" placeholder="이름 추가" aria-label="새 받는 사람 이름" autocomplete="off">
+        <select id="nr" aria-label="새 받는 사람 관계"></select>
+        <button type="submit">추가</button>
+      </form>
+      <p class="note" id="sNote">예시로 넣어 둔 이름과 문구예요. 지우고 내 지인으로 바꿔 보세요.</p>
+    </aside>
+
+    <section class="stage" aria-label="카드 미리보기">
+      <div class="cv">
+        <canvas id="cv" width="1080" height="1440" role="img" aria-label="카드 미리보기"></canvas>
+        <div id="empty" hidden>받는 사람을 추가하면<br>카드가 여기에 나타나요.</div>
+      </div>
+      <div class="nav">
+        <button type="button" id="prev" aria-label="이전 사람">‹</button>
+        <span id="pos"></span>
+        <button type="button" id="next" aria-label="다음 사람">›</button>
+      </div>
+    </section>
+
+    <section class="ed" aria-label="카드 꾸미기">
+      <fieldset id="fs">
+        <h2>카드 그림</h2>
+        <div class="thumbs" id="th"></div>
+        <div class="row2">
+          <label>받는 사람<input id="to" autocomplete="off"></label>
+          <label>관계<select id="rel"></select></label>
+        </div>
+        <label for="msg">문구 <span id="rl"></span></label>
+        <div class="chips" id="ps"></div>
+        <textarea id="msg" rows="6"></textarea>
+        <p id="warn" hidden>문구가 길어서 카드에 다 들어가지 않아요. 조금 줄여 주세요.</p>
+        <div class="row2">
+          <div>
+            <label id="fl" style="margin-bottom:4px">글씨체</label>
+            <div class="seg" id="fonts" role="group" aria-labelledby="fl">
+              <button type="button" data-f="pen">손글씨</button>
+              <button type="button" data-f="batang">명조</button>
+              <button type="button" data-f="dodum">고딕</button>
+            </div>
+          </div>
+          <label>보내는 사람<input id="from" placeholder="내 이름" autocomplete="off"></label>
+        </div>
+        <div class="acts">
+          <button type="button" id="save" class="pri" hidden>카드 이미지로 저장</button>
+          <button type="button" id="copy">문구 복사</button>
+          <button type="button" id="sent" aria-pressed="false">보냄으로 표시</button>
+          <button type="button" id="del" class="ghost" style="grid-column:1/-1">이 사람 지우기</button>
+        </div>
+        <p class="note" id="hint">카드는 받는 사람마다 따로 저장돼요. 문구 복사 후 메신저에 붙여 넣어 보내도 좋아요.</p>
+      </fieldset>
+    </section>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W = 1080, H = 1440;
+
+/* ---------- illustration helpers ---------- */
+const R = seed => { let s = seed; return () => (s = s * 16807 % 2147483647) / 2147483647; };
+const dots = (n, seed, y0, y1, op, col = '#fff', rMax = 5) => { const r = R(seed); let o = ''; for (let i = 0; i < n; i++) o += `<circle cx="${(r()*W)|0}" cy="${(y0 + r()*(y1-y0))|0}" r="${(1.5 + r()*rMax).toFixed(1)}" fill="${col}" opacity="${(op*(.35 + r()*.65)).toFixed(2)}"/>`; return o; };
+const svg = (inner, defs = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs>${defs}</defs>${inner}</svg>`;
+const lin = (id, stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o,c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+const pine = (x, base, h, L, Rt) => {
+  const w = h * .62; let o = '';
+  [[0, .55, .36], [.25, .25, .46], [.5, 0, .56]].forEach(([a, b, k]) => {
+    const top = base - h + a * h, bot = base - b * h;
+    o += `<polygon points="${x},${top} ${x - w*k},${bot} ${x},${bot}" fill="${L}"/><polygon points="${x},${top} ${x + w*k},${bot} ${x},${bot}" fill="${Rt}"/>`;
+  });
+  return o;
+};
+const house = (x, y, w, h, wall, roof) => {
+  const top = y - h, peak = top - w * .5;
+  return `<rect x="${x + w*.66}" y="${peak + w*.12}" width="${w*.12}" height="${w*.35}" fill="${roof}"/>`
+  + `<rect x="${x}" y="${top}" width="${w}" height="${h}" fill="${wall}"/><rect x="${x + w*.6}" y="${top}" width="${w*.4}" height="${h}" fill="#000" opacity=".18"/>`
+  + `<polygon points="${x - 22},${top + 4} ${x + w/2},${peak} ${x + w + 22},${top + 4}" fill="#f2f6fc"/><polygon points="${x + w/2},${peak} ${x + w + 22},${top + 4} ${x + w/2},${top + 4}" fill="#d5deee"/>`
+  + `<rect x="${x - 22}" y="${top}" width="${w + 44}" height="12" fill="${roof}"/>`
+  + `<circle cx="${x + w*.3}" cy="${top + h*.42}" r="${w*.3}" fill="#ffcc66" opacity=".18"/>`
+  + `<rect x="${x + w*.16}" y="${top + h*.25}" width="${w*.26}" height="${h*.3}" rx="4" fill="#ffd27a"/><rect x="${x + w*.58}" y="${top + h*.25}" width="${w*.26}" height="${h*.3}" rx="4" fill="#ffc35a"/>`;
+};
+const star = (cx, cy, ro, ri) => { let p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI/2 + i * Math.PI/5, r = i % 2 ? ri : ro; p.push(`${(cx + r*Math.cos(a)).toFixed(1)},${(cy + r*Math.sin(a)).toFixed(1)}`); } return `<polygon points="${p.join(' ')}"`; };
+
+/* ---------- card designs ---------- */
+const DESIGNS = [
+  { k: 'village', name: '눈 오는 마을', title: 'Merry Christmas', sub: '따뜻한 성탄과 행복한 새해 보내세요', tc: '#ffffff', sh: 1, paper: '#f7f9fd', ink: '#1b2a4a', sw: '#2d4f8f',
+    svg: () => svg(
+      `<rect width="${W}" height="${H}" fill="url(#vS)"/>${dots(70, 7, 0, 620, .9, '#fff', 2.5)}`
+      + `<circle cx="860" cy="420" r="170" fill="url(#vM)"/><circle cx="860" cy="420" r="70" fill="#fff6d8"/><circle cx="836" cy="402" r="14" fill="#efe1b8"/><circle cx="884" cy="444" r="10" fill="#efe1b8"/>`
+      + `<path d="M0 690 Q270 600 540 660 T1080 630 V${H} H0Z" fill="#8ea6cf"/>${pine(990, 700, 230, '#5c779f', '#4c6690')}${pine(60, 690, 180, '#5c779f', '#4c6690')}`
+      + `<path d="M0 760 Q300 700 620 745 T1080 730 V${H} H0Z" fill="#eef3fb"/>`
+      + house(120, 770, 200, 150, '#8a2f3c', '#4a1c26') + pine(380, 772, 210, '#1f4f5e', '#133540') + house(450, 748, 240, 190, '#2f5f7a', '#1d3c4f') + house(780, 762, 190, 140, '#8a5a2b', '#56371a') + pine(1010, 780, 170, '#1f4f5e', '#133540')
+      + dots(90, 3, 0, H, .9, '#fff', 5),
+      lin('vS', [[0, '#0a1633'], [1, '#2d4f8f']]) + `<radialGradient id="vM"><stop offset="0" stop-color="#fff6d8" stop-opacity=".45"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>`) },
+  { k: 'tree', name: '빨간 트리', title: 'Merry Christmas', sub: '기쁨 가득한 크리스마스 되세요', tc: '#fff4e0', sh: 1, paper: '#fff8ee', ink: '#4a0d12', sw: '#b3121f',
+    svg: () => {
+      const orn = [[540,400,'#f4c542'],[500,470,'#ffffff'],[585,455,'#7fc8ff'],[455,560,'#f4c542'],[545,585,'#d7263d'],[625,545,'#ffffff'],[420,680,'#7fc8ff'],[505,700,'#f4c542'],[600,690,'#ffffff'],[675,660,'#f4c542']];
+      return svg(
+        `<rect width="${W}" height="${H}" fill="url(#tR)"/>${dots(70, 11, 0, H, .45, '#fff', 4)}`
+        + `<rect x="515" y="700" width="50" height="60" fill="#5b3216"/>`
+        + `<polygon points="540,300 405,470 540,470" fill="#2b8a4c"/><polygon points="540,300 675,470 540,470" fill="#1d6236"/>`
+        + `<polygon points="540,380 355,600 540,600" fill="#2b8a4c"/><polygon points="540,380 725,600 540,600" fill="#1d6236"/>`
+        + `<polygon points="540,480 300,725 540,725" fill="#2b8a4c"/><polygon points="540,480 780,725 540,725" fill="#1d6236"/>`
+        + `<path d="M440 470 Q540 500 640 455 M400 600 Q540 640 690 580 M350 725 Q540 765 750 700" stroke="#f4c542" stroke-width="5" fill="none" opacity=".85"/>`
+        + orn.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="16" fill="${c}"/><circle cx="${x - 5}" cy="${y - 5}" r="5" fill="#fff" opacity=".7"/>`).join('')
+        + `<circle cx="540" cy="300" r="80" fill="#ffe17a" opacity=".22"/>${star(540, 300, 50, 21)} fill="#ffd34d"/>`
+        + `<rect x="250" y="650" width="110" height="90" fill="#f4c542"/><rect x="295" y="650" width="20" height="90" fill="#d7263d"/><rect x="250" y="685" width="110" height="18" fill="#d7263d"/>`
+        + `<rect x="720" y="670" width="120" height="70" fill="#fdfaf3"/><rect x="770" y="670" width="20" height="70" fill="#1d6236"/><rect x="720" y="695" width="120" height="16" fill="#1d6236"/>`,
+        `<radialGradient id="tR" cx=".5" cy=".35" r=".75"><stop offset="0" stop-color="#d8303b"/><stop offset="1" stop-color="#9e0e1a"/></radialGradient>`);
+    } },
+  { k: 'wreath', name: '겨울 리스', title: "Season's Greetings", sub: '한 해 동안 정말 고마웠어요', tc: '#ffffff', sh: 1, paper: '#fbf8f1', ink: '#123d2f', sw: '#123d2f',
+    svg: () => {
+      const r = R(42), cols = ['#2f7a45', '#1f5c33', '#3f9456', '#245f3a', '#4aa363'];
+      let leaves = '';
+      for (let i = 0; i < 90; i++) {
+        const a = i * 4 * Math.PI / 180, rad = 200 + (r() - .5) * 70, x = 540 + rad * Math.cos(a), y = 470 + rad * Math.sin(a);
+        leaves += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="46" ry="17" fill="${cols[(r()*5)|0]}" transform="rotate(${(i*4 + 60 + r()*50).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+      }
+      let berries = '';
+      [20, 65, 110, 160, 205, 250, 300, 340].forEach(d => {
+        const a = d * Math.PI / 180, x = 540 + 205 * Math.cos(a), y = 470 + 205 * Math.sin(a);
+        [[0, 0], [16, 8], [-6, 16]].forEach(([dx, dy]) => berries += `<circle cx="${(x + dx).toFixed(1)}" cy="${(y + dy).toFixed(1)}" r="11" fill="#d7263d"/><circle cx="${(x + dx - 3).toFixed(1)}" cy="${(y + dy - 3).toFixed(1)}" r="3" fill="#fff" opacity=".7"/>`);
+      });
+      return svg(
+        `<rect width="${W}" height="${H}" fill="#123d2f"/>${dots(80, 19, 0, H, .3, '#f4c542', 3)}`
+        + `<circle cx="540" cy="470" r="270" fill="#0b2b20" opacity=".5"/>${leaves}${berries}`
+        + `<path d="M540 668 L500 780 L470 760 L520 668Z" fill="#b51d30"/><path d="M540 668 L580 780 L612 760 L560 668Z" fill="#9c1828"/>`
+        + `<path d="M540 670 C470 600 390 630 425 690 C450 730 510 705 540 670Z" fill="#d7263d"/><path d="M540 670 C610 600 690 630 655 690 C630 730 570 705 540 670Z" fill="#b51d30"/>`
+        + `<circle cx="540" cy="672" r="24" fill="#c11f33"/>`);
+    } },
+  { k: 'sunrise', name: '새해 해돋이', title: 'Happy New Year', sub: '2027년, 새해 복 많이 받으세요', tc: '#ffffff', sh: 1, paper: '#fff6ef', ink: '#3e2350', sw: '#ef7a62',
+    svg: () => svg(
+      `<rect width="${W}" height="${H}" fill="url(#sS)"/>${dots(30, 5, 0, 300, .7, '#fff', 2.5)}`
+      + `<circle cx="540" cy="650" r="340" fill="url(#sG)"/><circle cx="540" cy="650" r="140" fill="#ffe7b0"/>`
+      + `<path d="M0 640 L170 590 L330 630 L520 570 L700 625 L880 580 L1080 630 V${H} H0Z" fill="#c26a82"/>`
+      + `<path d="M0 690 L210 640 L400 680 L600 630 L820 680 L1080 650 V${H} H0Z" fill="#7d3d68"/>`
+      + `<path d="M0 730 Q270 690 540 720 T1080 705 V${H} H0Z" fill="#3b2150"/>`
+      + [[280, 380], [330, 350], [700, 320], [745, 345]].map(([x, y]) => `<path d="M${x} ${y} q14 -12 28 0 q14 -12 28 0" stroke="#2b1d45" stroke-width="4" fill="none" stroke-linecap="round"/>`).join(''),
+      lin('sS', [[0, '#1d2b5e'], [.4, '#8a3f74'], [.6, '#ef7a62'], [1, '#ffc27a']]) + `<radialGradient id="sG"><stop offset="0" stop-color="#ffe3a3" stop-opacity=".7"/><stop offset="1" stop-color="#ffe3a3" stop-opacity="0"/></radialGradient>`) },
+  { k: 'candle', name: '촛불', title: 'Warm Wishes', sub: '따뜻하고 평화로운 연말 보내세요', tc: '#ffd9a8', sh: 1, paper: '#fbf1e2', ink: '#3a1a2c', sw: '#4a1d33',
+    svg: () => svg(
+      `<rect width="${W}" height="${H}" fill="url(#cB)"/>${dots(45, 21, 0, 740, .3, '#ffcf70', 9)}`
+      + [[400, 520, 110], [540, 420, 124], [680, 570, 100]].map(([x, t, w]) =>
+        `<circle cx="${x}" cy="${t - 60}" r="190" fill="url(#cG)"/>`
+        + `<rect x="${x - w/2}" y="${t}" width="${w}" height="${780 - t}" fill="#f6e8cc"/><rect x="${x + w*.18}" y="${t}" width="${w*.32}" height="${780 - t}" fill="#dcc59f"/>`
+        + `<ellipse cx="${x}" cy="${t}" rx="${w/2}" ry="13" fill="#fff4dc"/><path d="M${x - w/2} ${t} q12 40 22 0" fill="#fff4dc"/>`
+        + `<line x1="${x}" y1="${t}" x2="${x}" y2="${t - 22}" stroke="#3a2a20" stroke-width="4"/>`
+        + `<path d="M${x} ${t - 115} C${x + 36} ${t - 62} ${x + 26} ${t - 22} ${x} ${t - 20} C${x - 26} ${t - 22} ${x - 36} ${t - 62} ${x} ${t - 115}Z" fill="#ffb43c"/>`
+        + `<path d="M${x} ${t - 80} C${x + 16} ${t - 52} ${x + 12} ${t - 28} ${x} ${t - 27} C${x - 12} ${t - 28} ${x - 16} ${t - 52} ${x} ${t - 80}Z" fill="#fff1b8"/>`).join('')
+      + [[250, 700, -25], [300, 690, 20], [800, 700, 25], [850, 690, -20]].map(([x, y, a]) => `<ellipse cx="${x}" cy="${y}" rx="60" ry="22" fill="#2f6b3f" transform="rotate(${a} ${x} ${y})"/>`).join('')
+      + [[275, 670], [295, 690], [825, 670], [805, 690]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#d7263d"/>`).join(''),
+      lin('cB', [[0, '#1f0d1b'], [1, '#4f2035']]) + `<radialGradient id="cG"><stop offset="0" stop-color="#ffcf70" stop-opacity=".5"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient>`) },
+  { k: 'snowman', name: '눈사람', title: 'Happy Holidays', sub: '즐거운 성탄, 행복한 새해', tc: '#b3121f', sh: 0, paper: '#ffffff', ink: '#8e1424', sw: '#9cc4ea',
+    svg: () => svg(
+      `<rect width="${W}" height="${H}" fill="url(#nS)"/>`
+      + [80, 190, 300, 790, 900, 1010].map((x, i) => pine(x, 640, 120 + (i % 3) * 30, '#a9c4de', '#97b5d3')).join('')
+      + `<path d="M0 640 Q540 580 1080 650 V${H} H0Z" fill="#f7fbff"/><ellipse cx="560" cy="760" rx="230" ry="30" fill="#d6e4f3"/>`
+      + `<circle cx="540" cy="770" r="165" fill="url(#nB)"/><circle cx="540" cy="590" r="122" fill="url(#nB)"/><circle cx="540" cy="430" r="88" fill="url(#nB)"/>`
+      + `<path d="M440 570 L310 490 M345 512 L318 470 M640 570 L775 495 M740 515 L770 470" stroke="#6b4423" stroke-width="9" stroke-linecap="round" fill="none"/>`
+      + `<rect x="450" y="338" width="180" height="16" rx="6" fill="#1b1b22"/><rect x="482" y="252" width="116" height="92" rx="6" fill="#1b1b22"/><rect x="482" y="316" width="116" height="18" fill="#d62839"/>`
+      + `<circle cx="512" cy="418" r="9" fill="#1b1b22"/><circle cx="568" cy="418" r="9" fill="#1b1b22"/><polygon points="540,438 612,452 540,458" fill="#f08a24"/>`
+      + [[505, 475], [522, 483], [540, 486], [558, 483], [575, 475]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#1b1b22"/>`).join('')
+      + `<rect x="452" y="500" width="176" height="38" rx="19" fill="#d62839"/><rect x="580" y="515" width="42" height="120" rx="8" fill="#b81f30" transform="rotate(12 600 515)"/>`
+      + [560, 610, 660].map(y => `<circle cx="540" cy="${y}" r="10" fill="#1b1b22"/>`).join('')
+      + dots(90, 31, 0, H, .95, '#fff', 6),
+      lin('nS', [[0, '#a9cdee'], [1, '#e9f2fb']]) + `<radialGradient id="nB" cx=".38" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#eef4fb"/><stop offset="1" stop-color="#c5d6ea"/></radialGradient>`) }
+];
+const D = {}; DESIGNS.forEach(d => { d.svg = d.svg(); D[d.k] = d; });
+
+/* ---------- message presets ---------- */
+const RELS = ['가족', '친구', '직장', '은사·선배', '지인'];
+const P = {
+  '가족': ['올 한 해도 늘 곁에서 든든하게 응원해 줘서 고마워요.\n바쁘다는 핑계로 자주 표현하지 못했지만 늘 감사하고 사랑해요.\n새해에는 더 건강하고 웃을 일만 가득하길 바랄게요.',
+          '따뜻한 밥 한 끼, 다정한 말 한마디가 올해 가장 큰 힘이었어요.\n메리 크리스마스! 새해에도 우리 가족 모두 건강하고 행복해요.',
+          '한 해 동안 정말 수고 많으셨어요.\n이번 연말엔 푹 쉬면서 맛있는 것 많이 먹어요.\n새해 복 많이 받으세요!'],
+  '친구': ['올해도 내 얘기 들어주고 같이 웃어 줘서 고마워!\n덕분에 힘든 날도 잘 버텼어. 메리 크리스마스!\n내년에도 지금처럼 자주 보자.',
+          '벌써 연말이라니 시간 진짜 빠르다.\n올 한 해 고생 많았고, 새해엔 네가 바라는 일들 다 이뤄지길!\n조만간 맛있는 거 먹으러 가자.',
+          '크리스마스엔 따뜻하게, 연말엔 신나게, 새해엔 건강하게!\n늘 고마운 친구야. 새해 복 많이 받아.'],
+  '직장': ['올 한 해 함께 일하며 많이 배우고 의지할 수 있어 감사했습니다.\n따뜻하고 즐거운 크리스마스 보내시고,\n2027년에도 건강과 행운이 늘 함께하시길 바랍니다.',
+          '바쁜 한 해 정말 수고 많으셨습니다.\n연말에는 업무 걱정 잠시 내려놓고 푹 쉬시길 바랍니다.\n새해에도 잘 부탁드립니다!'],
+  '은사·선배': ['올 한 해도 아낌없이 가르쳐 주시고 이끌어 주셔서 진심으로 감사드립니다.\n늘 건강하시고, 새해에는 더 좋은 일만 가득하시길 바랍니다.\n새해 복 많이 받으세요.',
+          '보내 주신 따뜻한 관심 덕분에 한 해를 잘 마무리할 수 있었습니다.\n평안한 성탄절과 행복한 연말 보내세요.'],
+  '지인': ['한 해 동안 보내 주신 관심과 응원에 감사드립니다.\n따뜻하고 평화로운 크리스마스 보내시고,\n새해에도 늘 건강하고 행복하시길 바랍니다.',
+          'Merry Christmas & Happy New Year!\n올해 고마웠던 마음을 담아 작은 인사를 전합니다.\n좋은 연말 보내세요.']
+};
+const FONTS = { pen: '"Nanum Pen Script", cursive', batang: '"Gowun Batang", serif', dodum: '"Gowun Dodum", sans-serif' };
+const FSC = { pen: 1.32, batang: 1, dodum: 1 };
+
+const sample = () => ({
+  sample: true, from: '하늘', filter: 'all', cur: 'p1',
+  people: [
+    { id: 'p1', name: '엄마', rel: '가족', design: 'candle', msg: P['가족'][0], font: 'pen', sent: false },
+    { id: 'p2', name: '지훈', rel: '친구', design: 'village', msg: P['친구'][0], font: 'pen', sent: true },
+    { id: 'p3', name: '박 팀장님', rel: '직장', design: 'wreath', msg: P['직장'][0], font: 'batang', sent: false },
+    { id: 'p4', name: '김 선생님', rel: '은사·선배', design: 'sunrise', msg: P['은사·선배'][0], font: 'batang', sent: true },
+    { id: 'p5', name: '서연', rel: '친구', design: 'snowman', msg: P['친구'][2], font: 'dodum', sent: false },
+    { id: 'p6', name: '윗집 이웃', rel: '지인', design: 'tree', msg: P['지인'][0], font: 'pen', sent: false }
+  ]
+});
+
+/* ---------- state ---------- */
+const KEY = 'xmas-card-browser-v1';
+let S, dl = null, undo = null;
+const ok = d => d && Array.isArray(d.people);
+const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return ok(d) ? d : null; } catch { return null; } };
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const cur = () => S.people.find(p => p.id === S.cur) || null;
+const uid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+/* ---------- canvas ---------- */
+const cv = $('cv'), cx = cv.getContext('2d');
+const imgs = {};
+const getImg = d => imgs[d.k] ||= new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(d.svg); });
+const rr = (x, y, w, h, r) => { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath(); };
+const wrapText = (text, max) => {
+  const out = [];
+  for (const para of text.split('\n')) {
+    if (!para.trim()) { out.push(''); continue; }
+    let line = '';
+    for (const tok of para.split(/\s+/).filter(Boolean)) {
+      const t = line ? line + ' ' + tok : tok;
+      if (cx.measureText(t).width <= max) { line = t; continue; }
+      if (line) out.push(line);
+      if (cx.measureText(tok).width > max) { let part = ''; for (const ch of tok) { if (cx.measureText(part + ch).width > max) { out.push(part); part = ch; } else part += ch; } line = part; }
+      else line = tok;
+    }
+    out.push(line);
+  }
+  return out;
+};
+let tok = 0;
+async function draw() {
+  const p = cur(); if (!p) return;
+  const t = ++tok, d = D[p.design] || DESIGNS[0], fam = FONTS[p.font] || FONTS.pen;
+  const img = await getImg(d);
+  try { await Promise.all([document.fonts.load(`40px ${fam}`, 'To.From.' + p.name + p.msg + S.from), document.fonts.load('italic 700 40px "Playfair Display"', d.title), document.fonts.load('40px "Gowun Dodum"', d.sub)]); } catch {}
+  if (t !== tok) return;
+  paint(p, d, img, fam);
+}
+function paint(p, d, img, fam) {
+  cx.clearRect(0, 0, W, H);
+  if (img) cx.drawImage(img, 0, 0, W, H); else { cx.fillStyle = d.sw; cx.fillRect(0, 0, W, H); }
+  cx.save(); cx.textAlign = 'center'; cx.fillStyle = d.tc;
+  if (d.sh) { cx.shadowColor = 'rgba(0,0,0,.35)'; cx.shadowBlur = 18; }
+  let ts = 108; do { cx.font = `italic 700 ${ts}px "Playfair Display", Georgia, serif`; ts -= 4; } while (cx.measureText(d.title).width > 960 && ts > 50);
+  cx.fillText(d.title, 540, 158);
+  cx.font = '38px "Gowun Dodum", sans-serif'; cx.fillText(d.sub, 540, 218);
+  cx.restore();
+  cx.save(); cx.shadowColor = 'rgba(0,0,0,.28)'; cx.shadowBlur = 40; cx.shadowOffsetY = 12; rr(80, 740, 920, 630, 34); cx.fillStyle = d.paper; cx.fill(); cx.restore();
+  cx.save(); rr(102, 762, 876, 586, 22); cx.globalAlpha = .2; cx.strokeStyle = d.ink; cx.lineWidth = 2; cx.stroke(); cx.restore();
+  const sc = FSC[p.font] || 1; cx.fillStyle = d.ink; cx.textAlign = 'left';
+  if (p.name.trim()) { cx.font = `${50 * sc}px ${fam}`; cx.fillText('To. ' + p.name.trim(), 150, 840); }
+  let size = 44, lines, lh, over = false;
+  for (;; size -= 2) { cx.font = `${size * sc}px ${fam}`; lines = wrapText(p.msg, 780); lh = size * sc * 1.62; if (lines.length * lh <= 370) break; if (size <= 26) { over = true; break; } }
+  const shown = over ? lines.slice(0, Math.floor(370 / lh)) : lines;
+  shown.forEach((l, i) => cx.fillText(l, 150, 880 + size * sc * 1.05 + i * lh));
+  if (S.from.trim()) { cx.textAlign = 'right'; cx.font = `${46 * sc}px ${fam}`; cx.fillText('From. ' + S.from.trim(), 930, 1316); }
+  $('warn').hidden = !over;
+  cv.setAttribute('aria-label', `${d.name} 카드. ${d.title}. ${p.name ? 'To. ' + p.name + '. ' : ''}${p.msg}${S.from ? ' From. ' + S.from : ''}`);
+}
+
+/* ---------- UI ---------- */
+$('th').innerHTML = DESIGNS.map(d => `<button type="button" data-k="${d.k}" aria-pressed="false">${d.svg.replace('<svg ', '<svg preserveAspectRatio="xMidYMin slice" aria-hidden="true" ').replace(/ width="1080" height="1440"/, '')}<span>${d.name}</span></button>`).join('');
+$('rel').innerHTML = $('nr').innerHTML = RELS.map(r => `<option>${r}</option>`).join('');
+
+function renderList() {
+  const done = S.people.filter(p => p.sent).length, n = S.people.length;
+  $('pn').textContent = `${done} / ${n}`;
+  $('pb').style.width = n ? (done / n * 100) + '%' : '0';
+  document.querySelectorAll('#flt button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === S.filter));
+  const vis = S.people.filter(p => S.filter === 'all' || (S.filter === 'done') === p.sent);
+  $('list').innerHTML = vis.length ? vis.map(p => `<li><button type="button" data-id="${esc(p.id)}" aria-current="${p.id === S.cur}"><span class="sw" style="background:${(D[p.design] || DESIGNS[0]).sw}"></span><span><strong>${esc(p.name || '이름 없음')}</strong><small>${esc(p.rel)} · ${esc((D[p.design] || DESIGNS[0]).name)}</small></span><span class="tag${p.sent ? '' : ' no'}">${p.sent ? '보냄' : '아직'}</span></button></li>`).join('')
+    : `<li class="note">${S.people.length ? '이 보기에 해당하는 사람이 없어요.' : '아직 받는 사람이 없어요.'}</li>`;
+  $('sNote').hidden = !S.sample;
+  const i = S.people.findIndex(p => p.id === S.cur);
+  $('pos').textContent = n ? `${i + 1} / ${n}` : '';
+  $('prev').disabled = $('next').disabled = n < 2;
+}
+function renderPresets() {
+  const p = cur(); if (!p) { $('ps').innerHTML = ''; return; }
+  $('rl').textContent = `· ${p.rel} 추천 문구`;
+  $('ps').innerHTML = (P[p.rel] || []).map((m, i) => `<button type="button" data-i="${i}" aria-pressed="${m === p.msg}" title="${esc(m)}">${esc(m.replace(/\n/g, ' ').slice(0, 16))}…</button>`).join('');
+}
+function renderControls() {
+  const p = cur();
+  document.querySelectorAll('#th button').forEach(b => b.setAttribute('aria-pressed', !!p && b.dataset.k === p.design));
+  document.querySelectorAll('#fonts button').forEach(b => b.setAttribute('aria-pressed', !!p && b.dataset.f === p.font));
+  $('sent').setAttribute('aria-pressed', !!p?.sent);
+  $('sent').textContent = p?.sent ? '보냄 ✓ (취소하려면 누르기)' : '보냄으로 표시';
+  renderPresets();
+}
+function fillEditor() {
+  const p = cur();
+  $('fs').disabled = !p; $('empty').hidden = !!p; cv.style.visibility = p ? 'visible' : 'hidden';
+  $('to').value = p ? p.name : ''; $('rel').value = p ? p.rel : RELS[0]; $('msg').value = p ? p.msg : ''; $('from').value = S.from;
+  renderControls();
+}
+const changed = (list = true) => { persist(); if (list) renderList(); draw(); };
+const select = id => { S.cur = id; renderList(); fillEditor(); draw(); persist(); };
+const move = k => { const n = S.people.length; if (n < 2) return; const i = S.people.findIndex(p => p.id === S.cur); select(S.people[(i + k + n) % n].id); };
+
+let tt;
+function toast(text, act, fn) {
+  const t = $('toast'); t.innerHTML = ''; const s = document.createElement('span'); s.textContent = text; t.append(s);
+  if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act; b.onclick = () => { fn(); t.hidden = true; }; t.append(b); }
+  t.hidden = false; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, act ? 7000 : 3200);
+}
+
+/* ---------- events ---------- */
+$('list').addEventListener('click', e => { const b = e.target.closest('button[data-id]'); if (b) select(b.dataset.id); });
+$('flt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.filter = b.dataset.f; renderList(); persist(); });
+$('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
+document.addEventListener('keydown', e => { if (e.target.closest('input,textarea,select') || e.altKey || e.ctrlKey || e.metaKey) return; if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); });
+$('th').addEventListener('click', e => { const b = e.target.closest('button'), p = cur(); if (!b || !p) return; p.design = b.dataset.k; renderControls(); changed(); });
+$('fonts').addEventListener('click', e => { const b = e.target.closest('button'), p = cur(); if (!b || !p) return; p.font = b.dataset.f; renderControls(); changed(false); });
+$('ps').addEventListener('click', e => { const b = e.target.closest('button'), p = cur(); if (!b || !p) return; p.msg = P[p.rel][+b.dataset.i]; $('msg').value = p.msg; renderPresets(); changed(false); });
+$('to').addEventListener('input', e => { const p = cur(); if (p) { p.name = e.target.value; changed(); } });
+$('msg').addEventListener('input', e => { const p = cur(); if (p) { p.msg = e.target.value; renderPresets(); changed(false); } });
+$('from').addEventListener('input', e => { S.from = e.target.value; changed(false); });
+$('rel').addEventListener('change', e => {
+  const p = cur(); if (!p) return;
+  const wasPreset = (P[p.rel] || []).includes(p.msg) || !p.msg.trim();
+  p.rel = e.target.value; if (wasPreset) { p.msg = P[p.rel][0]; $('msg').value = p.msg; }
+  renderPresets(); changed();
+});
+$('sent').onclick = () => { const p = cur(); if (!p) return; p.sent = !p.sent; renderControls(); changed(); };
+$('del').onclick = () => {
+  const p = cur(); if (!p) return;
+  const i = S.people.indexOf(p); S.people.splice(i, 1); S.sample = false;
+  S.cur = (S.people[i] || S.people[i - 1] || {}).id || '';
+  renderList(); fillEditor(); draw(); persist();
+  toast(`${p.name || '이름 없음'} 카드를 지웠어요.`, '되돌리기', () => { S.people.splice(Math.min(i, S.people.length), 0, p); select(p.id); });
+};
+$('addf').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('nn').value.trim(); if (!name) { $('nn').focus(); return; }
+  const rel = $('nr').value, prev = cur();
+  const p = { id: uid(), name, rel, design: prev?.design || 'village', msg: P[rel][0], font: prev?.font || 'pen', sent: false };
+  S.people.push(p); S.sample = false; if (S.filter === 'done') S.filter = 'all';
+  $('nn').value = ''; select(p.id);
+});
+$('copy').onclick = async () => {
+  const p = cur(); if (!p) return;
+  const parts = [];
+  if (p.name.trim()) parts.push(`To. ${p.name.trim()}`);
+  parts.push(p.msg.trim());
+  if (S.from.trim()) parts.push(`From. ${S.from.trim()}`);
+  const text = parts.join('\n\n');
+  try { await navigator.clipboard.writeText(text); toast('문구를 복사했어요. 메신저에 붙여 넣어 보내세요.'); }
+  catch { $('msg').focus(); $('msg').select(); toast('복사하지 못했어요. 선택된 문구를 직접 복사해 주세요.'); }
+};
+$('save').onclick = async () => {
+  const p = cur(); if (!p || !dl) return;
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  if (!blob) { toast('이미지를 만들지 못했어요.'); return; }
+  try { await dl.save({ filename: `연말카드_${(p.name || '카드').replace(/[\\/:*?"<>|]/g, '')}.png`, data: blob }); toast('카드 이미지를 저장했어요.', p.sent ? '' : '보냄으로 표시', () => { p.sent = true; renderControls(); changed(); }); }
+  catch (err) { if (err?.code === 'declined') return; if (err?.code === 'rate_limited') toast('잠시 후 다시 눌러 주세요.'); else { toast('이 화면에서는 이미지 저장을 쓸 수 없어요.'); $('save').hidden = true; } }
+};
+addEventListener('claude:export', e => e.detail.setRows('#list', S.people.map(p => ({ '이름': p.name, '관계': p.rel, '카드': (D[p.design] || DESIGNS[0]).name, '글씨체': { pen: '손글씨', batang: '명조', dodum: '고딕' }[p.font], '문구': p.msg, '보낸 사람': S.from, '보냄': p.sent ? '예' : '아니요' }))));
+
+/* ---------- boot ---------- */
+const start = d => {
+  S = ok(d) ? d : load() || sample();
+  if (!S.people.some(p => p.id === S.cur)) S.cur = S.people[0]?.id || '';
+  S.filter ||= 'all'; S.from ??= '';
+  renderList(); fillEditor(); draw();
+  window.claude?.hot?.snapshot?.(() => S);
+};
+const hot = window.claude?.hot;
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+document.fonts?.ready?.then(() => S && draw());
+window.claude?.use?.('downloads')?.then(x => { dl = x; $('save').hidden = !dl; if (dl) $('hint').textContent = '카드 이미지를 저장해 메신저나 문자로 보내 보세요. 받는 사람마다 따로 저장돼요.'; }).catch(() => {});
+}
+</script>
+</body>
+</html>
