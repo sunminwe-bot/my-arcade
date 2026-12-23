@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>나의 작품 포트폴리오 | Claude Code로 만든 것들</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/site.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,34 +19,36 @@
     <!-- 소개 -->
     <section class="hero" id="about">
       <div class="avatar" aria-hidden="true">🐵</div>
-      <div>
-        <p class="hello">안녕하세요! Claude Code와 함께 배우는 중입니다</p>
-        <h1>코딩은 몰라도, <em>말로 설명해서</em> 게임과 3D 공간을 만들어요.</h1>
-        <p class="desc">
-          처음엔 "안녕하세요"를 띄우는 한 페이지로 시작했어요. 지금은 크리스마스 벽돌깨기 게임,
-          한지 창호로 꾸민 3D 우리 집까지 만들었습니다.
-          아래 카드를 눌러 직접 플레이해 보세요.
-        </p>
-        <ul class="tags">
-          <li>🤖 Claude Code</li>
-          <li>🎮 브라우저 게임</li>
-          <li>🏠 three.js 3D</li>
-          <li>📝 기획 → 구현 → 기록</li>
-        </ul>
-      </div>
+      <p class="hello">안녕하세요! Claude Code와 함께 배우는 비개발자 메이커입니다</p>
+      <h1>코딩은 몰라도, <em>말로 설명해서</em> 게임과 3D 공간을 만들어요.</h1>
+      <p class="desc">
+        처음엔 "안녕하세요"를 띄우는 한 페이지로 시작했어요. 지금은 크리스마스 벽돌깨기 게임,
+        한지 창호로 꾸민 3D 우리 집까지 만들었습니다. 아래 카드를 눌러 직접 플레이해 보세요.
+      </p>
+      <ul class="tags">
+        <li class="c-cyan">#ClaudeCode</li>
+        <li class="c-pink">#브라우저게임</li>
+        <li class="c-amber">#three.js3D</li>
+        <li class="c-mint">#기획→구현→기록</li>
+      </ul>
+      <a class="cta" href="#works">작품 보러 가기 <span aria-hidden="true">↓</span></a>
     </section>
 
     <!-- 작품 카드 -->
     <section id="works" aria-labelledby="works-title">
-      <h2 id="works-title">나의 작품</h2>
-      <p class="section-lead">파일을 더블클릭하면 설치 없이 바로 열리는 작품들이에요.</p>
+      <div class="sec-head">
+        <h2 id="works-title">나의 작품</h2>
+        <span class="sec-sub">파일을 더블클릭하면 설치 없이 바로 열려요</span>
+      </div>
       <div class="cards" id="cards"></div>
     </section>
 
     <!-- 방명록 -->
     <section id="guestbook" aria-labelledby="gb-title">
-      <h2 id="gb-title">방명록</h2>
-      <p class="section-lead">작품을 구경했다면 닉네임과 소감을 남겨 주세요. 😊</p>
+      <div class="sec-head">
+        <h2 id="gb-title">방명록</h2>
+        <span class="sec-sub">작품을 구경했다면 닉네임과 소감을 남겨 주세요</span>
+      </div>
 
       <div class="gb">
         <form class="panel" id="gb-form" novalidate>
